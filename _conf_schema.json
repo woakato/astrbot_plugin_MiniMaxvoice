@@ -1,0 +1,412 @@
+{
+    "enabled": {
+        "description": "总开关",
+        "type": "bool",
+        "hint": "MiniMax 语音插件总开关，请在填写好 API Key 后再打开此开关",
+        "default": false
+    },
+    "api": {
+        "description": "API 配置",
+        "type": "object",
+        "hint": "",
+        "items": {
+            "auth_mode": {
+                "description": "认证模式",
+                "type": "string",
+                "hint": "按量计费: 使用 API Key 按实际用量扣费；Token Plan: 使用订阅 Key，套餐内额度扣减。两种 Key 不可互换",
+                "options": [
+                    "paygo",
+                    "token_plan"
+                ],
+                "labels": [
+                    "按量计费 (API Key)",
+                    "Token Plan (订阅 Key)"
+                ],
+                "default": "paygo"
+            },
+            "api_key": {
+                "description": "MiniMax API Key",
+                "type": "string",
+                "hint": "必填！按量计费模式: 在 账户管理 > 接口密钥 中获取；Token Plan 模式: 在 订阅管理 > Token Plan 中获取订阅 Key",
+                "obvious_hint": true,
+                "default": ""
+            },
+            "base_url": {
+                "description": "API 基础 URL",
+                "type": "string",
+                "hint": "默认为 https://api.minimaxi.com，旧版接口为 https://api.minimax.chat。Token Plan 模式通常也使用此地址",
+                "default": "https://api.minimaxi.com"
+            },
+            "group_id": {
+                "description": "Group ID",
+                "type": "string",
+                "hint": "可选。旧版 API (api.minimax.chat) 需要填写 Group ID，新版 API (api.minimaxi.com) 无需填写",
+                "default": ""
+            },
+            "timeout": {
+                "description": "API 请求超时时间",
+                "hint": "单位为秒",
+                "type": "int",
+                "slider": {
+                    "min": 30,
+                    "max": 180,
+                    "step": 1
+                },
+                "default": 60
+            }
+        }
+    },
+    "clone_audio_files": {
+        "description": "复刻音频上传（较长）",
+        "type": "file",
+        "hint": "上传复刻音频文件。这是用于音色克隆的主要音频（较长），要求: 10秒~5分钟, mp3/m4a/wav格式, 不超过20MB。上传后在下方填写 voice_id 并点击保存，插件启动时会自动克隆",
+        "default": [],
+        "file_types": ["mp3", "m4a", "wav"]
+    },
+    "prompt_audio_files": {
+        "description": "示例音频上传（较短，可选）",
+        "type": "file",
+        "hint": "上传示例音频文件。这是一段较短的音频，需与下方示例音频文本内容一致，用于增强音色相似度和稳定性。若不上传则跳过此步骤。要求: 10秒以内, mp3/m4a/wav格式",
+        "default": [],
+        "file_types": ["mp3", "m4a", "wav"]
+    },
+    "clone_settings": {
+        "description": "音色克隆设置",
+        "type": "object",
+        "hint": "配置克隆音色的 voice_id 和可选的示例音频。插件启动时若存在已上传的复刻音频且 voice_id 已填写，将自动执行克隆",
+        "items": {
+            "voice_id": {
+                "description": "克隆音色ID",
+                "type": "string",
+                "hint": "自定义音色ID。规则: 长度8~256, 首字符为字母, 仅含字母/数字/-/_, 末位不可为-或_",
+                "default": ""
+            },
+            "prompt_text": {
+                "description": "示例音频文本",
+                "type": "string",
+                "hint": "可选。示例音频对应的文本内容（需与上传的示例音频一致），填写后有助于增强音色相似度。需同时上传示例音频才生效",
+                "default": ""
+            },
+            "auto_clone": {
+                "description": "插件启动时自动克隆",
+                "type": "bool",
+                "hint": "开启后，每次插件启动时若存在已上传的复刻音频将自动执行克隆操作",
+                "default": true
+            }
+        }
+    },
+    "auto": {
+        "description": "调用配置",
+        "type": "object",
+        "hint": "本插件有一定概率主动将bot本来要发送的文本转成语音发送",
+        "items": {
+            "only_llm_result": {
+                "description": "只处理LLM结果",
+                "type": "bool",
+                "hint": "只处理 LLM 返回的消息。建议打开",
+                "default": true
+            },
+            "tts_prob": {
+                "description": "主动转语音发送的概率",
+                "type": "float",
+                "hint": "",
+                "slider": {
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                "default": 0.15
+            },
+            "max_msg_len": {
+                "description": "文本长度限制",
+                "type": "int",
+                "hint": "超过此长度的文本不会被转成语音发送",
+                "slider": {
+                    "min": 0,
+                    "max": 500,
+                    "step": 1
+                },
+                "default": 50
+            }
+        }
+    },
+    "default_params": {
+        "description": "TTS默认参数",
+        "type": "object",
+        "hint": "这些参数将用于每次语音合成请求，可根据需要调整",
+        "items": {
+            "model": {
+                "description": "语音模型",
+                "type": "string",
+                "hint": "speech-2.8-hd 效果最好，speech-02-hd 稳定通用",
+                "options": [
+                    "speech-02-hd",
+                    "speech-02-turbo",
+                    "speech-01-hd",
+                    "speech-01-turbo",
+                    "speech-2.6-hd",
+                    "speech-2.6-turbo",
+                    "speech-2.8-hd",
+                    "speech-2.8-turbo"
+                ],
+                "labels": [
+                    "Speech 02 HD (稳定)",
+                    "Speech 02 Turbo (快速)",
+                    "Speech 01 HD",
+                    "Speech 01 Turbo",
+                    "Speech 2.6 HD",
+                    "Speech 2.6 Turbo",
+                    "Speech 2.8 HD (最新)",
+                    "Speech 2.8 Turbo (最新快速)"
+                ],
+                "default": "speech-02-hd"
+            },
+            "voice_id": {
+                "description": "音色ID",
+                "type": "string",
+                "hint": "MiniMax 音色ID。系统音色列表见: https://platform.minimaxi.com/docs/faq/system-voice-id",
+                "default": "male-qn-qingse"
+            },
+            "speed": {
+                "description": "语速",
+                "type": "float",
+                "hint": "取值范围 [0.5, 2]，1.0 为原速",
+                "slider": {
+                    "min": 0.5,
+                    "max": 2.0,
+                    "step": 0.1
+                },
+                "default": 1.0
+            },
+            "vol": {
+                "description": "音量",
+                "type": "float",
+                "hint": "取值范围 (0, 10]，1.0 为默认音量",
+                "slider": {
+                    "min": 0.1,
+                    "max": 5.0,
+                    "step": 0.1
+                },
+                "default": 1.0
+            },
+            "pitch": {
+                "description": "语调",
+                "type": "int",
+                "hint": "取值范围 [-12, 12]，0 为原音调",
+                "slider": {
+                    "min": -12,
+                    "max": 12,
+                    "step": 1
+                },
+                "default": 0
+            },
+            "emotion": {
+                "description": "情绪",
+                "type": "string",
+                "hint": "留空或选择「自动」时由模型自动判断情绪",
+                "options": [
+                    "",
+                    "auto",
+                    "happy",
+                    "sad",
+                    "angry",
+                    "fearful",
+                    "disgusted",
+                    "surprised",
+                    "calm",
+                    "fluent",
+                    "whisper"
+                ],
+                "labels": [
+                    "自动(不设置)",
+                    "自动",
+                    "高兴",
+                    "悲伤",
+                    "愤怒",
+                    "害怕",
+                    "厌恶",
+                    "惊讶",
+                    "中性",
+                    "生动",
+                    "低语"
+                ],
+                "default": ""
+            },
+            "audio_format": {
+                "description": "输出音频格式",
+                "type": "string",
+                "hint": "建议 mp3，兼容性好且文件小",
+                "options": [
+                    "mp3",
+                    "wav",
+                    "flac",
+                    "pcm"
+                ],
+                "labels": [
+                    "MP3",
+                    "WAV",
+                    "FLAC",
+                    "PCM"
+                ],
+                "default": "mp3"
+            },
+            "sample_rate": {
+                "description": "采样率",
+                "type": "int",
+                "hint": "可选: 8000, 16000, 22050, 24000, 32000, 44100",
+                "default": 32000
+            },
+            "language_boost": {
+                "description": "语言增强",
+                "type": "string",
+                "hint": "可选: auto, Chinese, English, Japanese, Korean, Chinese,Yue 等。留空表示不设置",
+                "default": ""
+            }
+        }
+    },
+    "judge": {
+        "description": "LLM 配置",
+        "hint": "",
+        "type": "object",
+        "items": {
+            "enabled_llm": {
+                "description": "使用 LLM 判断情感",
+                "type": "bool",
+                "hint": "开启后，将使用 LLM 模型判断当前文本的情绪，从而切换音色条目。若关闭， 则使用音色条目的触发词来匹配",
+                "default": false
+            },
+            "provider_id": {
+                "description": "判断情感用的LLM提供商",
+                "type": "string",
+                "default": "",
+                "hint": "留空或者填写的提供商不存在时, 则使用当前正在使用的LLM提供商。 tip:工作较为简单，建议用稳定便宜又快速的小模型",
+                "_special": "select_provider"
+            }
+        }
+    },
+    "cache": {
+        "description": "缓存配置",
+        "type": "object",
+        "hint": "",
+        "items": {
+            "enabled": {
+                "description": "启用语音缓存",
+                "hint": "开启后，请求参数一致时直接复用本地缓存音频，减少重复请求",
+                "type": "bool",
+                "default": true
+            },
+            "expire_hours": {
+                "description": "缓存过期时间(h)",
+                "hint": "单位为小时。 0 表示永不过期，大于 0 时按文件修改时间判断是否过期",
+                "type": "int",
+                "slider": {
+                    "min": 0,
+                    "max": 240,
+                    "step": 1
+                },
+                "default": 0
+            },
+            "path": {
+                "description": "缓存路径",
+                "hint": "请使用 / 分隔路径，支持绝对路径和相对路径；留空时默认 data/plugins_data/astrbot_plugin_MiniMaxvoice/audio",
+                "type": "string",
+                "default": "data/plugins_data/astrbot_plugin_MiniMaxvoice/audio"
+            }
+        }
+    },
+    "voice_storage": {
+        "description": "音色参数配置",
+        "hint": "可自定义多套音色参数，并定义对应触发词。由此实现不同情绪的语音。音色ID可使用系统音色或克隆音色",
+        "type": "template_list",
+        "templates": {
+            "default": {
+                "name": "音色条目",
+                "items": {
+                    "name": {
+                        "description": "音色名",
+                        "type": "string",
+                        "hint": "用于查询与显示，请确保名称唯一",
+                        "default": "请输入音色名"
+                    },
+                    "keywords": {
+                        "description": "触发词",
+                        "type": "list",
+                        "hint": "AI回复词中含有列表中的任一关键词时, 将使用此套的音色参数",
+                        "default": []
+                    },
+                    "voice_id": {
+                        "description": "MiniMax 音色ID",
+                        "type": "string",
+                        "hint": "系统音色ID或克隆音色ID。系统音色列表见: https://platform.minimaxi.com/docs/faq/system-voice-id",
+                        "default": "male-qn-qingse"
+                    },
+                    "emotion": {
+                        "description": "情绪",
+                        "type": "string",
+                        "hint": "留空或选择「自动」时由模型自动判断",
+                        "options": [
+                            "",
+                            "auto",
+                            "happy",
+                            "sad",
+                            "angry",
+                            "fearful",
+                            "disgusted",
+                            "surprised",
+                            "calm",
+                            "fluent",
+                            "whisper"
+                        ],
+                        "labels": [
+                            "自动(不设置)",
+                            "自动",
+                            "高兴",
+                            "悲伤",
+                            "愤怒",
+                            "害怕",
+                            "厌恶",
+                            "惊讶",
+                            "中性",
+                            "生动",
+                            "低语"
+                        ],
+                        "default": ""
+                    },
+                    "speed": {
+                        "description": "语速",
+                        "type": "float",
+                        "hint": "1.0 为原速",
+                        "slider": {
+                            "min": 0.5,
+                            "max": 2,
+                            "step": 0.1
+                        },
+                        "default": 1.0
+                    },
+                    "vol": {
+                        "description": "音量",
+                        "type": "float",
+                        "hint": "1.0 为默认音量",
+                        "slider": {
+                            "min": 0.1,
+                            "max": 5,
+                            "step": 0.1
+                        },
+                        "default": 1.0
+                    },
+                    "pitch": {
+                        "description": "语调",
+                        "type": "int",
+                        "hint": "0 为原音调",
+                        "slider": {
+                            "min": -12,
+                            "max": 12,
+                            "step": 1
+                        },
+                        "default": 0
+                    }
+                }
+            }
+        }
+    }
+}
